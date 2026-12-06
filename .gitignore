@@ -2,3 +2,11 @@ qt5build
 build
 .vscode
 *.bak
+.idea/
+*.swp
+.DS_Store
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.obsidian-vault/
+*.shell-extension.zip
