@@ -29,10 +29,10 @@ export default class BlishHudShaderExtension extends Extension {
     _track(window) {
         const state = {applied: false, madeAbove: false};
         // The compositor actor only exists once the window is shown, and Wine
-        // may set WM_CLASS after the window is created.
+        // may set the title after the window is created.
         state.signalIds = [
             window.connect('shown', () => this._update(window, state)),
-            window.connect('notify::wm-class', () => this._update(window, state)),
+            window.connect('notify::title', () => this._update(window, state)),
             window.connect('unmanaged', () => {
                 this._disconnect(window, state);
                 this._windows.delete(window);
@@ -52,7 +52,7 @@ export default class BlishHudShaderExtension extends Extension {
         if (!actor)
             return;
 
-        const matches = isBlishHudWindow(window.get_wm_class());
+        const matches = isBlishHudWindow(window.get_title());
         if (matches && !state.applied)
             this._apply(window, state, actor);
         else if (!matches && state.applied)
