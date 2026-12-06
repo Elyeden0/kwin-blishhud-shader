@@ -1,0 +1,7 @@
+{
+    "uuid": "blishhud-shader@elyeden0.github.io",
+    "name": "Blish HUD Shader",
+    "description": "Makes the black background of the Blish HUD window transparent and keeps it above other windows. GNOME port of the KWin BlishHUD shader.",
+    "shell-version": ["51"],
+    "url": "https://github.com/Elyeden0/kwin-blishhud-shader"
+}
