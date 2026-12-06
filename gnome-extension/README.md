@@ -33,3 +33,7 @@ STEAM_COMPAT_CLIENT_INSTALL_PATH=$HOME/.local/share/Steam \
 ```bash
 gjs -m tests/windowMatch.test.js
 ```
+
+## License
+
+Apache-2.0, same as the original repo. See [LICENSE](../LICENSE).
