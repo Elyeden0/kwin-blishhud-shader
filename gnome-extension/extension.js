@@ -1,0 +1,86 @@
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+import {BlackKeyEffect} from './blackKeyEffect.js';
+import {isBlishHudWindow} from './windowMatch.js';
+
+const EFFECT_NAME = 'blishhud-black-key';
+// Below 255 so Mutter blends the window with what is under it instead of
+// treating it as opaque. Same trick as the 99% opacity KWin window rule.
+const OVERLAY_OPACITY = 254;
+
+export default class BlishHudShaderExtension extends Extension {
+    enable() {
+        this._windows = new Map();
+        this._windowCreatedId = global.display.connect('window-created',
+            (_display, window) => this._track(window));
+        for (const actor of global.get_window_actors())
+            this._track(actor.get_meta_window());
+    }
+
+    disable() {
+        global.display.disconnect(this._windowCreatedId);
+        for (const [window, state] of this._windows) {
+            this._disconnect(window, state);
+            this._restore(window, state);
+        }
+        this._windows = null;
+    }
+
+    _track(window) {
+        const state = {applied: false, madeAbove: false};
+        // The compositor actor only exists once the window is shown, and Wine
+        // may set the title after the window is created.
+        state.signalIds = [
+            window.connect('shown', () => this._update(window, state)),
+            window.connect('notify::title', () => this._update(window, state)),
+            window.connect('unmanaged', () => {
+                this._disconnect(window, state);
+                this._windows.delete(window);
+            }),
+        ];
+        this._windows.set(window, state);
+        this._update(window, state);
+    }
+
+    _disconnect(window, state) {
+        for (const id of state.signalIds)
+            window.disconnect(id);
+    }
+
+    _update(window, state) {
+        const actor = window.get_compositor_private();
+        if (!actor)
+            return;
+
+        const matches = isBlishHudWindow(window.get_title());
+        if (matches && !state.applied)
+            this._apply(window, state, actor);
+        else if (!matches && state.applied)
+            this._restore(window, state);
+    }
+
+    _apply(window, state, actor) {
+        actor.add_effect_with_name(EFFECT_NAME, new BlackKeyEffect());
+        actor.opacity = OVERLAY_OPACITY;
+        if (!window.is_above()) {
+            window.make_above();
+            state.madeAbove = true;
+        }
+        state.applied = true;
+    }
+
+    _restore(window, state) {
+        if (!state.applied)
+            return;
+
+        const actor = window.get_compositor_private();
+        if (actor) {
+            actor.remove_effect_by_name(EFFECT_NAME);
+            actor.opacity = 255;
+        }
+        if (state.madeAbove)
+            window.unmake_above();
+        state.applied = false;
+        state.madeAbove = false;
+    }
+}
